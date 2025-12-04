@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Damak Tantuni Dijital Menü</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      body {
+        font-family: 'DM Sans', sans-serif;
+        background-color: #F5F5F4;
+        color: #1C1917;
+        -webkit-tap-highlight-color: transparent;
+      }
+      h1, h2, h3, .serif-font {
+        font-family: 'Playfair Display', serif;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .shadow-float {
+        box-shadow: 0 10px 40px -10px rgba(0,0,0,0.1);
+      }
+      
+      @keyframes fade-in-up {
+          from { opacity: 0; transform: translateY(15px); }
+          to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fade-in-up {
+          animation: fade-in-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+      @keyframes slide-in-right {
+          from { opacity: 0; transform: translateX(20px); }
+          to { opacity: 1; transform: translateX(0); }
+      }
+      .animate-slide-in-right {
+          animation: slide-in-right 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.1",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
+    "react/": "https://aistudiocdn.com/react@^19.2.1/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.31.0",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-[#F5F5F4] text-stone-900 antialiased selection:bg-orange-500 selection:text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo, useRef } = React;
+
+      // --- ICONS (Inline SVGs to avoid external dependency errors) ---
+      const Icon = ({ children, className, size = 24, ...props }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>{children}</svg>
+      );
+      const UtensilsCrossed = (p) => <Icon {...p}><path d="m16 2-2 3 2 3 2-3-2-3Z"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/><path d="m3 2 2 3 2-3 2 3 2-3-2-3Z"/><path d="M11 2v20"/><path d="M3 2v20"/></Icon>;
+      const Lock = (p) => <Icon {...p}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></Icon>;
+      const Star = (p) => <Icon {...p}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></Icon>;
+      const Flame = (p) => <Icon {...p}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.1.2-2.2.5-3.3.3-1.1 1-2.2 3-3.2Z"/></Icon>;
+      const ImageOff = (p) => <Icon {...p}><line x1="1" x2="23" y1="1" y2="23"/><line x1="21" x2="3" y1="1" y2="23"/><path d="M15 8h.01"/><path d="M21 15l-5-5L5 21"/></Icon>;
+      const ArrowLeft = (p) => <Icon {...p}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></Icon>;
+      const Plus = (p) => <Icon {...p}><path d="M5 12h14"/><path d="M12 5v14"/></Icon>;
+      const Edit2 = (p) => <Icon {...p}><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></Icon>;
+      const Trash2 = (p) => <Icon {...p}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></Icon>;
+      const XIcon = (p) => <Icon {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>;
+      const RotateCcw = (p) => <Icon {...p}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 12"/><path d="M3 5v7h7"/></Icon>;
+      const Upload = (p) => <Icon {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></Icon>;
+
+      // --- DEFAULT DATA ---
+      const DEFAULT_CATEGORIES = [
+        { id: 'tantuni', name: 'Tantuni' },
+        { id: 'durum', name: 'Dürümler' },
+        { id: 'yan', name: 'Yan Ürünler' },
+        { id: 'tatli', name: 'Tatlılar' },
+        { id: 'icecek', name: 'İçecekler' },
+      ];
+
+      const DEFAULT_ITEMS = [
+        { id: '1', name: 'Et Tantuni (Somun)', description: 'Özel baharatlarla harmanlanmış dana eti.', price: 180, category: 'tantuni', image: 'https://i.hizliresim.com/rxygxm3.jpg?auto=format&fit=crop&q=80&w=600', isPopular: true, calories: 450 },
+        { id: '2', name: 'Tavuk Tantuni (Somun)', description: 'Tavuk göğsü parçaları ve yeşillik.', price: 140, category: 'tantuni', image: 'https://i.hizliresim.com/3wrz9fs.jpg?auto=format&fit=crop&q=80&w=600', calories: 380 },
+        { id: '3', name: 'Yoğurtlu Tantuni', description: 'Özel domates sosu ve süzme yoğurt ile.', price: 220, category: 'tantuni', image: 'https://i.hizliresim.com/acxwyn4.jpg?auto=format&fit=crop&q=80&w=600', isPopular: true, calories: 550 },
+        { id: '4', name: 'Et Dürüm', description: 'İncecik lavaş arasında klasik lezzet.', price: 170, category: 'durum', image: 'https://i.hizliresim.com/3f58bbf.jpg?auto=format&fit=crop&q=80&w=600', calories: 400 },
+        { id: '5', name: 'Tavuk Dürüm', description: 'Lavaş ekmeğinde tavuk tantuni.', price: 130, category: 'durum', image: 'https://i.hizliresim.com/3f58bbf.jpg?auto=format&fit=crop&q=80&w=600', calories: 350 },
+        { id: '8', name: 'Künefe', description: 'Hatay usulü, bol peynirli sıcak.', price: 150, category: 'tatli', image: 'https://i.hizliresim.com/56theeq.jpg?auto=format&fit=crop&q=80&w=600', isPopular: true, calories: 600 },
+        { id: '10', name: 'Ayran', description: 'Bol köpüklü yayık ayranı.', price: 40, category: 'icecek', image: 'https://i.hizliresim.com/f8dusxd.jpg?auto=format&fit=crop&q=80&w=600', isPopular: true, calories: 80 }
+      ];
+
+      // --- HOOK: useMenuData ---
+      const useMenuData = () => {
+        const [menuItems, setMenuItems] = useState(() => {
+          try {
+            const saved = localStorage.getItem('damak_menu_items');
+            return saved ? JSON.parse(saved) : DEFAULT_ITEMS;
+          } catch (e) { return DEFAULT_ITEMS; }
+        });
+
+        const [categories, setCategories] = useState(() => {
+          try {
+            const saved = localStorage.getItem('damak_categories');
+            return saved ? JSON.parse(saved) : DEFAULT_CATEGORIES;
+          } catch (e) { return DEFAULT_CATEGORIES; }
+        });
+
+        useEffect(() => { localStorage.setItem('damak_menu_items', JSON.stringify(menuItems)); }, [menuItems]);
+        useEffect(() => { localStorage.setItem('damak_categories', JSON.stringify(categories)); }, [categories]);
+
+        const addItem = (item) => setMenuItems(prev => [{ ...item, id: Date.now().toString() }, ...prev]);
+        const updateItem = (updatedItem) => setMenuItems(prev => prev.map(item => item.id === updatedItem.id ? updatedItem : item));
+        const deleteItem = (id) => { if (window.confirm('Silmek istediğinize emin misiniz?')) setMenuItems(prev => prev.filter(item => item.id !== id)); };
+        
+        const addCategory = (name) => {
+            const id = name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+            if(categories.some(c => c.id === id)) { alert('Bu isimde kategori var.'); return; }
+            setCategories(prev => [...prev, { id, name }]);
+        };
+        const updateCategory = (id, newName) => setCategories(prev => prev.map(c => c.id === id ? { ...c, name: newName } : c));
+        const deleteCategory = (id) => { if(window.confirm('Kategoriyi silmek istediğinize emin misiniz?')) setCategories(prev => prev.filter(c => c.id !== id)); };
+
+        const resetToDefaults = () => {
+          if (window.confirm('TÜM veriler silinip fabrika ayarlarına dönülecek!')) {
+            setMenuItems(DEFAULT_ITEMS);
+            setCategories(DEFAULT_CATEGORIES);
+          }
+        };
+
+        return { menuItems, addItem, updateItem, deleteItem, categories, addCategory, updateCategory, deleteCategory, resetToDefaults };
+      };
+
+      // --- COMPONENT: MenuItemCard ---
+      const MenuItemCard = ({ item }) => {
+        return (
+          <div className="group bg-white rounded-[20px] overflow-hidden shadow-sm hover:shadow-float transition-all duration-300 flex flex-col h-full border border-stone-100/50">
+            <div className="relative h-40 w-full overflow-hidden bg-stone-100">
+              {item.image ? (
+                <img 
+                  src={item.image} 
+                  alt={item.name} 
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  loading="lazy"
+                  onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }}
+                />
+              ) : null}
+              <div className={`absolute inset-0 flex items-center justify-center bg-stone-100 text-stone-300 ${item.image ? 'hidden' : ''}`}>
+                <ImageOff size={24} />
+              </div>
+              <div className="absolute top-2 left-2 flex flex-col gap-1">
+                {item.isPopular && <div className="bg-orange-500/90 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-1 rounded-full flex items-center shadow-sm"><Star size={10} className="mr-1 fill-white" /> POPÜLER</div>}
+                {item.isSpicy && <div className="bg-red-500/90 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-1 rounded-full flex items-center shadow-sm"><Flame size={10} className="mr-1 fill-white" /> ACILI</div>}
+              </div>
+            </div>
+            <div className="p-4 flex flex-col flex-1">
+              <h3 className="font-sans text-base text-stone-900 font-bold leading-tight group-hover:text-orange-600 transition-colors line-clamp-2">{item.name}</h3>
+              <p className="text-stone-500 text-xs leading-relaxed line-clamp-2 mb-3 mt-1">{item.description}</p>
+              <div className="mt-auto flex items-center justify-between">
+                <div className="bg-stone-50 px-3 py-1.5 rounded-xl border border-stone-100">
+                  <span className="font-serif text-lg font-bold text-orange-600">{item.price}<span className="text-xs text-orange-400 ml-0.5">₺</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // --- COMPONENT: AdminLogin ---
+      const AdminLogin = ({ onLogin, onCancel }) => {
+        const [password, setPassword] = useState('');
+        const [error, setError] = useState(false);
+        const handleLogin = (e) => {
+          e.preventDefault();
+          if (password === 'admin123') onLogin();
+          else setError(true);
+        };
+        return (
+          <div className="fixed inset-0 bg-white/95 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4 animate-fade-in-up">
+              <button onClick={onCancel} className="absolute top-6 right-6 p-2 text-gray-500 hover:bg-gray-100 rounded-full"><XIcon size={24} /></button>
+            <div className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-2xl border border-gray-100">
+              <div className="flex justify-center mb-6"><div className="bg-amber-100 p-4 rounded-full"><Lock className="text-amber-600" size={32} /></div></div>
+              <h2 className="text-2xl font-serif font-bold text-center mb-2 text-gray-800">Yönetici Girişi</h2>
+              <form onSubmit={handleLogin} className="space-y-4">
+                <input type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(false); }} placeholder="Şifre (admin123)" className="w-full p-4 border border-gray-200 rounded-xl bg-gray-50 text-lg" autoFocus />
+                {error && <p className="text-red-500 text-sm">Hatalı şifre.</p>}
+                <button type="submit" className="w-full py-4 bg-amber-600 text-white rounded-xl font-bold shadow-lg">Giriş Yap</button>
+              </form>
+            </div>
+          </div>
+        );
+      };
+
+      // --- COMPONENT: AdminDashboard ---
+      const AdminDashboard = ({ items, categories, onAdd, onUpdate, onDelete, onAddCategory, onUpdateCategory, onDeleteCategory, onReset, onLogout }) => {
+        const [activeTab, setActiveTab] = useState('products');
+        const [editingId, setEditingId] = useState(null);
+        const [isAdding, setIsAdding] = useState(false);
+        const [showOnlyFeatured, setShowOnlyFeatured] = useState(false);
+        const [formData, setFormData] = useState({ name: '', description: '', price: 0, category: '', image: '', isPopular: false, isSpicy: false });
+        
+        // Category states
+        const [catName, setCatName] = useState('');
+        const [editingCatId, setEditingCatId] = useState(null);
+
+        const processImageFile = (file) => {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_W = 800, MAX_H = 800;
+                        let w = img.width, h = img.height;
+                        if(w>h){ if(w>MAX_W){ h*=MAX_W/w; w=MAX_W; } } else { if(h>MAX_H){ w*=MAX_H/h; h=MAX_H; } }
+                        canvas.width = w; canvas.height = h;
+                        canvas.getContext('2d').drawImage(img,0,0,w,h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.7));
+                    };
+                };
+            });
+        };
+
+        const handleImage = async (e) => {
+            if(e.target.files?.[0]) {
+                const base64 = await processImageFile(e.target.files[0]);
+                setFormData({...formData, image: base64});
+            }
+        };
+
+        const handleSave = () => {
+            if(!formData.name || formData.price <= 0) return alert('İsim ve fiyat gerekli.');
+            if(isAdding) onAdd(formData); else onUpdate(formData);
+            setEditingId(null); setIsAdding(false);
+        };
+
+        const handleCatSave = () => {
+            if(!catName.trim()) return;
+            if(editingCatId) { onUpdateCategory(editingCatId, catName); setEditingCatId(null); } else { onAddCategory(catName); }
+            setCatName('');
+        };
+
+        const displayedItems = showOnlyFeatured ? items.filter(i => i.isPopular) : items;
+
+        const startEdit = (item) => { setEditingId(item.id); setFormData({...item}); setIsAdding(false); window.scrollTo({top:0,behavior:'smooth'}); };
+        const startAdd = () => { setEditingId(null); setFormData({ name: '', description: '', price: '', category: categories[0]?.id || '', image: '', isPopular: false, isSpicy: false }); setIsAdding(true); window.scrollTo({top:0,behavior:'smooth'}); };
+
+        return (
+          <div className="min-h-screen bg-stone-50 pb-20 font-sans">
+            <div className="bg-white sticky top-0 z-40 shadow-sm border-b border-stone-200 px-4 py-4 flex flex-col gap-4">
+              <div className="flex justify-between items-center w-full">
+                <div className="flex items-center gap-3">
+                  <button onClick={onLogout} className="p-2 bg-stone-100 rounded-full"><ArrowLeft size={20} /></button>
+                  <h2 className="font-bold text-lg">Yönetim Paneli</h2>
+                </div>
+                <button onClick={onReset} className="p-2 text-red-500 bg-red-50 rounded-full"><RotateCcw size={20} /></button>
+              </div>
+              <div className="flex p-1 bg-stone-100 rounded-xl">
+                <button onClick={() => setActiveTab('products')} className={`flex-1 py-2 text-sm font-bold rounded-lg ${activeTab==='products'?'bg-white shadow-sm':'text-stone-500'}`}>Ürünler</button>
+                <button onClick={() => setActiveTab('categories')} className={`flex-1 py-2 text-sm font-bold rounded-lg ${activeTab==='categories'?'bg-white shadow-sm':'text-stone-500'}`}>Kategoriler</button>
+              </div>
+            </div>
+
+            <div className="p-4 max-w-2xl mx-auto space-y-4">
+              {activeTab === 'products' ? (
+                <>
+                  <div className="flex justify-between items-center mb-4">
+                     <button onClick={() => setShowOnlyFeatured(!showOnlyFeatured)} className={`flex items-center gap-2 px-3 py-2 rounded-full text-xs font-bold border ${showOnlyFeatured ? 'bg-orange-100 text-orange-700' : 'bg-white text-stone-500'}`}><Star size={14} fill={showOnlyFeatured?"currentColor":"none"}/> Yıldızlılar</button>
+                     <button onClick={startAdd} className="flex items-center gap-2 bg-stone-900 text-white pl-3 pr-4 py-2 rounded-full text-sm font-bold shadow-lg"><Plus size={18} /> Yeni Ürün</button>
+                  </div>
+                  
+                  {(isAdding || editingId) && (
+                    <div className="bg-white p-6 rounded-3xl shadow-float border border-stone-100 mb-8 animate-fade-in-up">
+                      <div className="flex justify-between items-center mb-4"><h3 className="font-bold text-xl">{isAdding?'Yeni':'Düzenle'}</h3><button onClick={()=>{setIsAdding(false);setEditingId(null);}}><XIcon/></button></div>
+                      <div className="space-y-4">
+                        <div>
+                           <label className="block text-xs font-bold text-stone-400 uppercase mb-2">Görsel</label>
+                           <div className="flex flex-col gap-3">
+                               <div className="flex items-center gap-4">
+                                   <div className="w-20 h-20 bg-stone-100 rounded-xl overflow-hidden border border-stone-200">
+                                       {formData.image ? <img src={formData.image} className="w-full h-full object-cover"/> : <div className="w-full h-full flex items-center justify-center text-stone-300"><ImageOff/></div>}
+                                   </div>
+                                   <label className="flex-1 cursor-pointer">
+                                       <div className="flex items-center gap-2 px-4 py-3 border border-dashed border-stone-300 rounded-xl text-stone-500 hover:bg-stone-50"><Upload size={18}/><span className="text-sm">Galeriden Seç</span></div>
+                                       <input type="file" accept="image/*" className="hidden" onChange={handleImage} />
+                                   </label>
+                               </div>
+                               <input className="w-full p-3 border border-stone-200 rounded-xl text-sm" placeholder="veya URL (örn: img/foto.jpg)" value={formData.image} onChange={e=>setFormData({...formData, image:e.target.value})} />
+                           </div>
+                        </div>
+                        <input className="w-full p-3 border border-stone-200 rounded-xl font-bold" placeholder="Ürün Adı" value={formData.name} onChange={e=>setFormData({...formData, name:e.target.value})} />
+                        <div className="flex gap-4">
+                           <input type="number" className="w-1/3 p-3 border border-stone-200 rounded-xl" placeholder="Fiyat" value={formData.price} onChange={e=>setFormData({...formData, price:Number(e.target.value)})} />
+                           <select className="w-2/3 p-3 border border-stone-200 rounded-xl bg-white" value={formData.category} onChange={e=>setFormData({...formData, category:e.target.value})}>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                        </div>
+                        <textarea className="w-full p-3 border border-stone-200 rounded-xl" rows={2} placeholder="Açıklama" value={formData.description} onChange={e=>setFormData({...formData, description:e.target.value})} />
+                        <div className="flex gap-4">
+                           <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isPopular} onChange={e=>setFormData({...formData, isPopular:e.target.checked})}/> Popüler</label>
+                           <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isSpicy} onChange={e=>setFormData({...formData, isSpicy:e.target.checked})}/> Acılı</label>
+                        </div>
+                        <button onClick={handleSave} className="w-full bg-orange-600 text-white py-3 rounded-xl font-bold">Kaydet</button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-3">
+                    {displayedItems.map(item => (
+                      <div key={item.id} className="bg-white p-2 pr-4 rounded-2xl border border-stone-100 flex items-center gap-3">
+                         <button onClick={()=>onUpdate({...item, isPopular: !item.isPopular})} className={`p-2 rounded-xl ${item.isPopular?'text-orange-500 bg-orange-50':'text-stone-200'}`}><Star size={20} fill={item.isPopular?"currentColor":"none"}/></button>
+                         <img src={item.image} className="w-12 h-12 rounded-xl object-cover bg-stone-100" onError={(e) => e.currentTarget.style.display='none'} />
+                         <div className="flex-1 min-w-0"><h4 className="font-bold text-sm truncate">{item.name}</h4><p className="text-xs text-stone-500">{item.price} ₺</p></div>
+                         <button onClick={()=>startEdit(item)} className="p-2 bg-blue-50 text-blue-500 rounded-lg"><Edit2 size={16}/></button>
+                         <button onClick={()=>onDelete(item.id)} className="p-2 bg-red-50 text-red-500 rounded-lg"><Trash2 size={16}/></button>
+                      </div>
+                    ))}
+                    {displayedItems.length === 0 && <div className="text-center py-8 text-stone-400">Ürün yok.</div>}
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-6">
+                   <div className="bg-white p-6 rounded-3xl border border-stone-100">
+                      <h3 className="font-bold mb-4">{editingCatId?'Kategori Düzenle':'Yeni Kategori'}</h3>
+                      <div className="flex gap-2">
+                         <input className="flex-1 p-3 border border-stone-200 rounded-xl" placeholder="Adı" value={catName} onChange={e=>setCatName(e.target.value)} />
+                         <button onClick={handleCatSave} className="bg-stone-900 text-white px-6 rounded-xl font-bold">{editingCatId?'Güncelle':'Ekle'}</button>
+                      </div>
+                   </div>
+                   <div className="space-y-2">
+                     {categories.map(c => (
+                        <div key={c.id} className="bg-white p-4 rounded-2xl border border-stone-100 flex justify-between">
+                           <span className="font-bold">{c.name}</span>
+                           <div className="flex gap-2">
+                              <button onClick={()=>{setEditingCatId(c.id); setCatName(c.name);}} className="p-2 bg-stone-100 rounded-lg"><Edit2 size={16}/></button>
+                              <button onClick={()=>onDeleteCategory(c.id)} className="p-2 bg-red-50 text-red-500 rounded-lg"><Trash2 size={16}/></button>
+                           </div>
+                        </div>
+                     ))}
+                   </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      // --- MAIN APP ---
+      const App = () => {
+        const { menuItems, addItem, updateItem, deleteItem, categories, addCategory, updateCategory, deleteCategory, resetToDefaults } = useMenuData();
+        const [view, setView] = useState('menu');
+        const [activeCategory, setActiveCategory] = useState(null);
+        
+        useEffect(() => { if(categories.length>0 && !activeCategory) setActiveCategory(categories[0].id); }, [categories, activeCategory]);
+
+        const popularItems = useMemo(() => menuItems.filter(i => i.isPopular), [menuItems]);
+        const filteredItems = useMemo(() => menuItems.filter(i => i.category === activeCategory), [activeCategory, menuItems]);
+
+        if(view === 'login') return <AdminLogin onLogin={() => setView('admin')} onCancel={() => setView('menu')} />;
+        if(view === 'admin') return <AdminDashboard items={menuItems} categories={categories} onAdd={addItem} onUpdate={updateItem} onDelete={deleteItem} onAddCategory={addCategory} onUpdateCategory={updateCategory} onDeleteCategory={deleteCategory} onReset={resetToDefaults} onLogout={() => setView('menu')} />;
+
+        return (
+          <div className="min-h-screen bg-[#F5F5F4] relative overflow-x-hidden flex flex-col font-sans">
+            <div className="bg-white sticky top-0 z-30 px-6 py-4 shadow-sm flex items-center justify-between">
+              <div><h1 className="text-2xl font-black tracking-tighter text-stone-900 leading-none">DAMAK<span className="text-orange-600">.</span></h1><span className="text-[10px] font-bold tracking-[0.2em] text-stone-400 uppercase">Tantuni & Lezzet</span></div>
+              <div className="bg-orange-50 p-2 rounded-full"><UtensilsCrossed className="text-orange-600" size={20} /></div>
+            </div>
+
+            <div className="flex-1 pb-10">
+               {popularItems.length > 0 && (
+                 <div className="pt-6 pb-2 pl-6">
+                   <div className="flex items-center gap-2 mb-3"><Star size={16} className="text-orange-500 fill-orange-500"/><h2 className="text-sm font-bold text-stone-500 uppercase tracking-wide">Öne Çıkanlar</h2></div>
+                   <div className="flex gap-4 overflow-x-auto no-scrollbar pr-6 pb-4">
+                     {popularItems.map(item => (
+                       <div key={'pop-'+item.id} className="flex-shrink-0 w-64 h-36 rounded-2xl overflow-hidden relative shadow-md group bg-stone-200">
+                          {item.image && <img src={item.image} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"/>}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                          <div className="absolute bottom-3 left-3 text-white"><p className="font-bold text-lg leading-none">{item.name}</p><p className="text-orange-300 font-medium text-sm mt-1">{item.price} ₺</p></div>
+                       </div>
+                     ))}
+                   </div>
+                 </div>
+               )}
+
+               <div className="sticky top-[72px] z-20 bg-[#F5F5F4]/95 backdrop-blur-sm border-b border-stone-200/50">
+                 <div className="flex overflow-x-auto no-scrollbar px-4 pt-2">
+                   {categories.map(cat => (
+                     <button key={cat.id} onClick={() => { setActiveCategory(cat.id); window.scrollTo({top: popularItems.length > 0 ? 300 : 0, behavior: 'smooth'}); }} 
+                     className={`flex-shrink-0 px-4 py-3 text-sm font-bold border-b-2 transition-all duration-200 ${activeCategory === cat.id ? 'border-orange-600 text-orange-600' : 'border-transparent text-stone-400 hover:text-stone-600'}`}>
+                       {cat.name}
+                     </button>
+                   ))}
+                 </div>
+               </div>
+
+               <div className="px-4 py-6">
+                 <div className="flex items-end justify-between mb-4">
+                   <h2 className="text-2xl text-stone-800 font-serif font-bold animate-slide-in-right">{categories.find(c => c.id === activeCategory)?.name}</h2>
+                   <span className="text-xs text-stone-400 font-medium mb-1">{filteredItems.length} Çeşit</span>
+                 </div>
+                 <div className="grid grid-cols-2 gap-4 pb-20">
+                   {filteredItems.length === 0 ? <div className="col-span-2 text-center py-12 text-stone-400">Ürün yok.</div> : 
+                     filteredItems.map((item, index) => (
+                       <div key={item.id} className="animate-fade-in-up" style={{ animationDelay: `${index * 50}ms` }}><MenuItemCard item={item} /></div>
+                     ))
+                   }
+                 </div>
+               </div>
+            </div>
+
+            <div className="py-6 text-center border-t border-stone-200 bg-white">
+               <button onClick={() => setView('login')} className="text-stone-300 hover:text-orange-600 transition-colors flex items-center justify-center gap-1 mx-auto text-[10px] font-bold uppercase tracking-widest px-4 py-2"><Lock size={10} /> Yönetici</button>
+            </div>
+          </div>
+        );
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
